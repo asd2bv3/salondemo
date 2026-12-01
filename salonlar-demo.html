@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salonlar – Demo</title>
+<style id="app-style">
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --text:#1b1f24; --muted:#667085; --line:#e2e5ea;
+  --accent:#2f6fed; --map:#eceef1; --ring:#111; --warn:#b54708; --warnbg:#fff4e5;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#14171b; --surface:#1d2127; --text:#e8eaed; --muted:#98a2b3; --line:#2c323a;
+         --accent:#6d9bff; --map:#191d22; --ring:#fff; --warn:#f5b361; --warnbg:#3a2c16; }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+#app{height:100%;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;margin-right:6px;flex-wrap:wrap}
+.tab{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:650;white-space:nowrap}
+.tab:hover{border-color:var(--accent)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab .n{margin-left:7px;padding:0 6px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:700}
+.tab.on .n{background:#fff;color:var(--accent)}
+.top input[type=search]{flex:1 1 200px;min-width:150px;max-width:340px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px}
+.btn{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:#c0392b}
+.spacer{flex:1}
+#status{font-size:12px;color:var(--muted)}
+
+#layoutbar{display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--warnbg);border-bottom:1px solid var(--line);color:var(--warn)}
+.layout #layoutbar{display:flex}
+
+.main{flex:1;display:flex;min-height:0}
+#mapwrap{flex:1;overflow:auto;background:var(--map);position:relative;overscroll-behavior:contain;cursor:grab}
+#map{position:relative;transform-origin:0 0;background:var(--surface)}
+.machine{position:absolute;border:1px solid color-mix(in srgb,var(--c) 55%,#000);border-radius:6px;background:var(--c);padding:0;
+  display:flex;align-items:center;justify-content:center;transform-origin:50% 50%;touch-action:manipulation}
+.machine .l{font-size:14px;font-weight:700;color:#000;pointer-events:none;letter-spacing:-.4px;line-height:1}
+.machine .l.tag{font-size:10px;font-weight:600;letter-spacing:0}
+.machine.dim{opacity:.14}
+.machine.hit{outline:3px solid var(--accent);outline-offset:1px;z-index:3}
+.machine.cur,.area.cur{box-shadow:0 0 0 4px var(--ring),0 0 0 8px var(--surface);z-index:6}
+.area{position:absolute;border:2px dashed var(--muted);border-radius:6px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-weight:650;font-size:15px;background:color-mix(in srgb,var(--muted) 14%,transparent);overflow:hidden}
+.area.v{writing-mode:vertical-rl}
+.layout .machine,.layout .area{touch-action:none;cursor:move}
+.guide{position:absolute;background:var(--accent);pointer-events:none;z-index:9;display:none}
+
+#panel{width:420px;max-width:46vw;overflow:auto;background:var(--surface);border-left:1px solid var(--line);padding:14px}
+.ptitle{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.ptitle h2{margin:0;font-size:22px;line-height:1.2}
+.ptitle .acts{display:flex;gap:6px}
+.x{border:0;background:var(--bg);width:30px;height:30px;border-radius:50%;font-size:18px;line-height:1;flex:none}
+.muted{color:var(--muted)}
+dl.info{margin:12px 0 0}
+dl.info dt{margin:12px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+dl.info dd{margin:0;white-space:pre-wrap;font-size:15px}
+dl.info dd.empty{color:var(--muted)}
+.list button{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;padding:9px 8px;border:0;border-bottom:1px solid var(--line);background:none}
+.list button:hover{background:var(--bg)}
+.list small{color:var(--muted)}
+.form label{display:block;margin:10px 0 3px;font-size:12px;color:var(--muted)}
+.form input,.form textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.form input[type=color]{padding:2px;height:36px}
+.form input[type=checkbox]{width:auto}
+.form textarea{min-height:58px;resize:vertical}
+.form .big{font-size:20px;font-weight:650}
+.form .box{background:var(--bg);border-radius:10px;padding:10px 12px;margin:14px 0}
+.form .box input{background:var(--surface)}
+.form .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+@media (max-width:860px){
+  .main{flex-direction:column}
+  #panel{width:auto;max-width:none;height:50%;border-left:0;border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script id="harita-s1" type="application/json">{"ad":"Demo Salon A","items":[
+{"type":"area","label":"Bar","vertical":false,"x":60,"y":60,"w":220,"h":70,"id":"a1"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":60,"y":180,"w":30,"h":42,"id":"m2"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":90,"y":180,"w":30,"h":42,"id":"m3"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":120,"y":180,"w":30,"h":42,"id":"m4"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":150,"y":180,"w":30,"h":42,"id":"m5"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":180,"y":180,"w":30,"h":42,"id":"m6"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":210,"y":180,"w":30,"h":42,"id":"m7"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":240,"y":180,"w":30,"h":42,"id":"m8"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":270,"y":180,"w":30,"h":42,"id":"m9"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":300,"y":180,"w":30,"h":42,"id":"m10"},
+{"type":"machine","color":"#3ab4ff","rot":0,"x":330,"y":180,"w":30,"h":42,"id":"m11"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":60,"y":240,"w":30,"h":42,"id":"m12"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":90,"y":240,"w":30,"h":42,"id":"m13"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":120,"y":240,"w":30,"h":42,"id":"m14"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":150,"y":240,"w":30,"h":42,"id":"m15"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":180,"y":240,"w":30,"h":42,"id":"m16"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":210,"y":240,"w":30,"h":42,"id":"m17"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":240,"y":240,"w":30,"h":42,"id":"m18"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":270,"y":240,"w":30,"h":42,"id":"m19"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":300,"y":240,"w":30,"h":42,"id":"m20"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":330,"y":240,"w":30,"h":42,"id":"m21"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":160,"w":30,"h":42,"id":"m22"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":202,"w":30,"h":42,"id":"m23"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":244,"w":30,"h":42,"id":"m24"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":286,"w":30,"h":42,"id":"m25"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":328,"w":30,"h":42,"id":"m26"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":370,"w":30,"h":42,"id":"m27"},
+{"type":"machine","color":"#7ed957","rot":0,"x":480,"y":412,"w":30,"h":42,"id":"m28"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":160,"w":30,"h":42,"id":"m29"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":202,"w":30,"h":42,"id":"m30"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":244,"w":30,"h":42,"id":"m31"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":286,"w":30,"h":42,"id":"m32"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":328,"w":30,"h":42,"id":"m33"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":370,"w":30,"h":42,"id":"m34"},
+{"type":"machine","color":"#7ed957","rot":0,"x":510,"y":412,"w":30,"h":42,"id":"m35"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":160,"w":30,"h":42,"id":"m36"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":202,"w":30,"h":42,"id":"m37"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":244,"w":30,"h":42,"id":"m38"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":286,"w":30,"h":42,"id":"m39"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":328,"w":30,"h":42,"id":"m40"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":370,"w":30,"h":42,"id":"m41"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":640,"y":412,"w":30,"h":42,"id":"m42"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":160,"w":30,"h":42,"id":"m43"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":202,"w":30,"h":42,"id":"m44"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":244,"w":30,"h":42,"id":"m45"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":286,"w":30,"h":42,"id":"m46"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":328,"w":30,"h":42,"id":"m47"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":370,"w":30,"h":42,"id":"m48"},
+{"type":"machine","color":"#ffbd59","rot":0,"x":670,"y":412,"w":30,"h":42,"id":"m49"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":160,"w":30,"h":42,"id":"m50"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":202,"w":30,"h":42,"id":"m51"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":244,"w":30,"h":42,"id":"m52"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":286,"w":30,"h":42,"id":"m53"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":328,"w":30,"h":42,"id":"m54"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":370,"w":30,"h":42,"id":"m55"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":412,"w":30,"h":42,"id":"m56"},
+{"type":"machine","color":"#00bf63","rot":0,"x":820,"y":454,"w":30,"h":42,"id":"m57"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":480,"y":520,"w":30,"h":42,"id":"m58"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":480,"y":604,"w":30,"h":42,"id":"m59"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":510,"y":520,"w":30,"h":42,"id":"m60"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":510,"y":604,"w":30,"h":42,"id":"m61"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":540,"y":520,"w":30,"h":42,"id":"m62"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":540,"y":604,"w":30,"h":42,"id":"m63"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":480,"y":562,"w":30,"h":42,"id":"m64"},
+{"type":"machine","color":"#cb6ce6","rot":0,"x":540,"y":562,"w":30,"h":42,"id":"m65"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":120.0,"y":420.0,"w":30,"h":42,"id":"m66"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":144.6,"y":402.8,"w":30,"h":42,"id":"m67"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":169.1,"y":385.6,"w":30,"h":42,"id":"m68"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":193.7,"y":368.4,"w":30,"h":42,"id":"m69"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":218.3,"y":351.2,"w":30,"h":42,"id":"m70"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":242.9,"y":334.0,"w":30,"h":42,"id":"m71"},
+{"type":"machine","color":"#ff914d","rot":-35,"x":267.4,"y":316.8,"w":30,"h":42,"id":"m72"},
+{"type":"area","label":"Kasa","vertical":true,"x":900,"y":520,"w":70,"h":200,"id":"a73"}
+]}</script>
+
+<script id="bilgiler-s1" type="application/json">{"t":"2026-12-01T20:00:00.000Z","makineler":{
+"m2":{"no":"101","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m3":{"no":"102","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m4":{"no":"103","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m5":{"no":"104","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m6":{"no":"105","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m7":{"no":"106","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m8":{"no":"107","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m9":{"no":"108","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m10":{"no":"109","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m11":{"no":"110","d":{"marka":"Örnek Marka","model":"Model X","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m12":{"no":"111","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m13":{"no":"112","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m14":{"no":"113","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m15":{"no":"114","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m16":{"no":"115","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m17":{"no":"116","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m18":{"no":"117","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m19":{"no":"118","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m20":{"no":"119","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m21":{"no":"120","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m22":{"no":"121"},
+"m23":{"no":"122"},
+"m24":{"no":"123"},
+"m25":{"no":"124"},
+"m26":{"no":"125"},
+"m27":{"no":"126"},
+"m28":{"no":"127"},
+"m29":{"no":"128"},
+"m30":{"no":"129"},
+"m31":{"no":"130"},
+"m32":{"no":"131"},
+"m33":{"no":"132"},
+"m34":{"no":"133"},
+"m35":{"no":"134"},
+"m36":{"no":"135"},
+"m37":{"no":"136"},
+"m38":{"no":"137"},
+"m39":{"no":"138"},
+"m40":{"no":"139"},
+"m41":{"no":"140"},
+"m42":{"no":"141"},
+"m43":{"no":"142"},
+"m44":{"no":"143"},
+"m45":{"no":"144"},
+"m46":{"no":"145"},
+"m47":{"no":"146"},
+"m48":{"no":"147"},
+"m49":{"no":"148"},
+"m50":{"no":"149"},
+"m51":{"no":"150"},
+"m52":{"no":"151"},
+"m53":{"no":"152"},
+"m54":{"no":"153"},
+"m55":{"no":"154"},
+"m56":{"no":"155"},
+"m57":{"no":"156"},
+"m58":{"no":"157"},
+"m59":{"no":"158"},
+"m60":{"no":"159"},
+"m61":{"no":"160"},
+"m62":{"no":"161"},
+"m63":{"no":"162"},
+"m64":{"no":"163"},
+"m65":{"no":"164"},
+"m66":{"no":"165"},
+"m67":{"no":"166"},
+"m68":{"no":"167"},
+"m69":{"no":"168"},
+"m70":{"no":"169"},
+"m71":{"no":"170"},
+"m72":{"no":"171"}
+}}</script>
+
+<script id="harita-s2" type="application/json">{"ad":"Demo Salon B","items":[
+{"type":"area","label":"Giriş","vertical":false,"x":60,"y":60,"w":260,"h":70,"id":"a1"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":80,"y":190,"w":30,"h":42,"id":"m2"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":80,"y":232,"w":30,"h":42,"id":"m3"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":80,"y":274,"w":30,"h":42,"id":"m4"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":80,"y":316,"w":30,"h":42,"id":"m5"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":80,"y":358,"w":30,"h":42,"id":"m6"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":110,"y":190,"w":30,"h":42,"id":"m7"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":110,"y":232,"w":30,"h":42,"id":"m8"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":110,"y":274,"w":30,"h":42,"id":"m9"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":110,"y":316,"w":30,"h":42,"id":"m10"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":110,"y":358,"w":30,"h":42,"id":"m11"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":140,"y":190,"w":30,"h":42,"id":"m12"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":140,"y":232,"w":30,"h":42,"id":"m13"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":140,"y":274,"w":30,"h":42,"id":"m14"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":140,"y":316,"w":30,"h":42,"id":"m15"},
+{"type":"machine","color":"#5de0e6","rot":0,"x":140,"y":358,"w":30,"h":42,"id":"m16"},
+{"type":"machine","color":"#7ed957","rot":0,"x":300,"y":190,"w":30,"h":42,"id":"m17"},
+{"type":"machine","color":"#7ed957","rot":0,"x":300,"y":232,"w":30,"h":42,"id":"m18"},
+{"type":"machine","color":"#7ed957","rot":0,"x":300,"y":274,"w":30,"h":42,"id":"m19"},
+{"type":"machine","color":"#7ed957","rot":0,"x":300,"y":316,"w":30,"h":42,"id":"m20"},
+{"type":"machine","color":"#7ed957","rot":0,"x":300,"y":358,"w":30,"h":42,"id":"m21"},
+{"type":"machine","color":"#7ed957","rot":0,"x":330,"y":190,"w":30,"h":42,"id":"m22"},
+{"type":"machine","color":"#7ed957","rot":0,"x":330,"y":232,"w":30,"h":42,"id":"m23"},
+{"type":"machine","color":"#7ed957","rot":0,"x":330,"y":274,"w":30,"h":42,"id":"m24"},
+{"type":"machine","color":"#7ed957","rot":0,"x":330,"y":316,"w":30,"h":42,"id":"m25"},
+{"type":"machine","color":"#7ed957","rot":0,"x":330,"y":358,"w":30,"h":42,"id":"m26"},
+{"type":"machine","color":"#7ed957","rot":0,"x":360,"y":190,"w":30,"h":42,"id":"m27"},
+{"type":"machine","color":"#7ed957","rot":0,"x":360,"y":232,"w":30,"h":42,"id":"m28"},
+{"type":"machine","color":"#7ed957","rot":0,"x":360,"y":274,"w":30,"h":42,"id":"m29"},
+{"type":"machine","color":"#7ed957","rot":0,"x":360,"y":316,"w":30,"h":42,"id":"m30"},
+{"type":"machine","color":"#7ed957","rot":0,"x":360,"y":358,"w":30,"h":42,"id":"m31"},
+{"type":"machine","color":"#7ed957","rot":0,"x":390,"y":190,"w":30,"h":42,"id":"m32"},
+{"type":"machine","color":"#7ed957","rot":0,"x":390,"y":232,"w":30,"h":42,"id":"m33"},
+{"type":"machine","color":"#7ed957","rot":0,"x":390,"y":274,"w":30,"h":42,"id":"m34"},
+{"type":"machine","color":"#7ed957","rot":0,"x":390,"y":316,"w":30,"h":42,"id":"m35"},
+{"type":"machine","color":"#7ed957","rot":0,"x":390,"y":358,"w":30,"h":42,"id":"m36"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":190,"w":30,"h":42,"id":"m37"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":232,"w":30,"h":42,"id":"m38"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":274,"w":30,"h":42,"id":"m39"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":316,"w":30,"h":42,"id":"m40"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":358,"w":30,"h":42,"id":"m41"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":400,"w":30,"h":42,"id":"m42"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":442,"w":30,"h":42,"id":"m43"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":484,"w":30,"h":42,"id":"m44"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":526,"w":30,"h":42,"id":"m45"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":620,"y":568,"w":30,"h":42,"id":"m46"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":190,"w":30,"h":42,"id":"m47"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":232,"w":30,"h":42,"id":"m48"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":274,"w":30,"h":42,"id":"m49"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":316,"w":30,"h":42,"id":"m50"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":358,"w":30,"h":42,"id":"m51"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":400,"w":30,"h":42,"id":"m52"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":442,"w":30,"h":42,"id":"m53"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":484,"w":30,"h":42,"id":"m54"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":526,"w":30,"h":42,"id":"m55"},
+{"type":"machine","color":"#ff5a5a","rot":0,"x":650,"y":568,"w":30,"h":42,"id":"m56"},
+{"type":"machine","color":"#5271ff","rot":0,"x":80,"y":480,"w":30,"h":42,"id":"m57"},
+{"type":"machine","color":"#5271ff","rot":0,"x":110,"y":480,"w":30,"h":42,"id":"m58"},
+{"type":"machine","color":"#5271ff","rot":0,"x":140,"y":480,"w":30,"h":42,"id":"m59"},
+{"type":"machine","color":"#5271ff","rot":0,"x":170,"y":480,"w":30,"h":42,"id":"m60"},
+{"type":"machine","color":"#5271ff","rot":0,"x":200,"y":480,"w":30,"h":42,"id":"m61"},
+{"type":"machine","color":"#5271ff","rot":0,"x":230,"y":480,"w":30,"h":42,"id":"m62"},
+{"type":"machine","color":"#5271ff","rot":0,"x":260,"y":480,"w":30,"h":42,"id":"m63"},
+{"type":"machine","color":"#5271ff","rot":0,"x":290,"y":480,"w":30,"h":42,"id":"m64"},
+{"type":"machine","color":"#ffde59","rot":0,"x":420,"y":520,"w":30,"h":42,"id":"m65"},
+{"type":"machine","color":"#ffde59","rot":0,"x":420,"y":604,"w":30,"h":42,"id":"m66"},
+{"type":"machine","color":"#ffde59","rot":0,"x":450,"y":520,"w":30,"h":42,"id":"m67"},
+{"type":"machine","color":"#ffde59","rot":0,"x":450,"y":604,"w":30,"h":42,"id":"m68"},
+{"type":"machine","color":"#ffde59","rot":0,"x":480,"y":520,"w":30,"h":42,"id":"m69"},
+{"type":"machine","color":"#ffde59","rot":0,"x":480,"y":604,"w":30,"h":42,"id":"m70"},
+{"type":"machine","color":"#ffde59","rot":0,"x":420,"y":562,"w":30,"h":42,"id":"m71"},
+{"type":"machine","color":"#ffde59","rot":0,"x":480,"y":562,"w":30,"h":42,"id":"m72"},
+{"type":"machine","color":"#cb6ce6","rot":30,"x":760.0,"y":200.0,"w":30,"h":42,"id":"m73"},
+{"type":"machine","color":"#cb6ce6","rot":30,"x":786.0,"y":215.0,"w":30,"h":42,"id":"m74"},
+{"type":"machine","color":"#cb6ce6","rot":30,"x":812.0,"y":230.0,"w":30,"h":42,"id":"m75"},
+{"type":"machine","color":"#cb6ce6","rot":30,"x":837.9,"y":245.0,"w":30,"h":42,"id":"m76"},
+{"type":"machine","color":"#cb6ce6","rot":30,"x":863.9,"y":260.0,"w":30,"h":42,"id":"m77"},
+{"type":"machine","color":"#cb6ce6","rot":30,"x":889.9,"y":275.0,"w":30,"h":42,"id":"m78"}
+]}</script>
+
+<script id="bilgiler-s2" type="application/json">{"t":"2026-12-01T20:00:00.000Z","makineler":{
+"m2":{"no":"301","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m3":{"no":"302","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m4":{"no":"303","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m5":{"no":"304","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m6":{"no":"305","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m7":{"no":"306","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m8":{"no":"307","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m9":{"no":"308","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m10":{"no":"309","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m11":{"no":"310","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m12":{"no":"311","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m13":{"no":"312","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m14":{"no":"313","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m15":{"no":"314","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m16":{"no":"315","d":{"marka":"Örnek Marka B","model":"Model Y","oyun":"20","bet":"1 – 100 (örnek)","jp":"Mega / Grand / Major (örnek)","main":"Örnek anahtar","bill":"Örnek anahtar","rezerve":"Örnek açıklama","dokunmatik":"Örnek açıklama","reset":"Örnek açıklama","billacc":"Örnek açıklama","dikkat":"Bu bir demo; tüm veriler uydurmadır."}},
+"m17":{"no":"316"},
+"m18":{"no":"317"},
+"m19":{"no":"318"},
+"m20":{"no":"319"},
+"m21":{"no":"320"},
+"m22":{"no":"321"},
+"m23":{"no":"322"},
+"m24":{"no":"323"},
+"m25":{"no":"324"},
+"m26":{"no":"325"},
+"m27":{"no":"326"},
+"m28":{"no":"327"},
+"m29":{"no":"328"},
+"m30":{"no":"329"},
+"m31":{"no":"330"},
+"m32":{"no":"331"},
+"m33":{"no":"332"},
+"m34":{"no":"333"},
+"m35":{"no":"334"},
+"m36":{"no":"335"},
+"m37":{"no":"336"},
+"m38":{"no":"337"},
+"m39":{"no":"338"},
+"m40":{"no":"339"},
+"m41":{"no":"340"},
+"m42":{"no":"341"},
+"m43":{"no":"342"},
+"m44":{"no":"343"},
+"m45":{"no":"344"},
+"m46":{"no":"345"},
+"m47":{"no":"346"},
+"m48":{"no":"347"},
+"m49":{"no":"348"},
+"m50":{"no":"349"},
+"m51":{"no":"350"},
+"m52":{"no":"351"},
+"m53":{"no":"352"},
+"m54":{"no":"353"},
+"m55":{"no":"354"},
+"m56":{"no":"355"},
+"m57":{"no":"356"},
+"m58":{"no":"357"},
+"m59":{"no":"358"},
+"m60":{"no":"359"},
+"m61":{"no":"360"},
+"m62":{"no":"361"},
+"m63":{"no":"362"},
+"m64":{"no":"363"},
+"m65":{"no":"364"},
+"m66":{"no":"365"},
+"m67":{"no":"366"},
+"m68":{"no":"367"},
+"m69":{"no":"368"},
+"m70":{"no":"369"},
+"m71":{"no":"370"},
+"m72":{"no":"371"},
+"m73":{"no":"372"},
+"m74":{"no":"373"},
+"m75":{"no":"374"},
+"m76":{"no":"375"},
+"m77":{"no":"376"},
+"m78":{"no":"377"}
+}}</script>
+
+<script id="app-code">
+(function () {
+  'use strict';
+
+  var LS_KEY = 'salonlar-v1', LS_OLD = 'salon2-basit-v1';
+  var FIELDS = [
+    ['marka', 'Marka', 'line'],
+    ['model', 'Model', 'line'],
+    ['oyun', 'Kaç oyun var', 'line'],
+    ['bet', 'Minimum – maksimum bet', 'line'],
+    ['jp', 'Mega / Grand / Major', 'area'],
+    ['main', 'Main door anahtarı', 'line'],
+    ['bill', 'Bill door anahtarı', 'line'],
+    ['rezerve', 'Rezervesinin nasıl alındığı', 'area'],
+    ['dokunmatik', 'Dokunmatik sorununun nasıl çözüldüğü', 'area'],
+    ['reset', 'Nasıl resetlendiği', 'area'],
+    ['billacc', 'Bill acceptor’ın nasıl çıkarılacağı', 'area'],
+    ['dikkat', 'Ekstra dikkat edilmesi gereken bir şey', 'area']
+  ];
+
+  // ---------- Veri: her salon için iki blok (harita + bilgiler) ----------
+  var SAL = [], curS = 0, touched = {}, drafts = {}, oldDraft = null;
+  try { drafts = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { drafts = {}; }
+  try { oldDraft = JSON.parse(localStorage.getItem(LS_OLD) || 'null'); } catch (e) {}
+  Array.prototype.forEach.call(document.querySelectorAll('script[id^="harita-"]'), function (el) {
+    var id = el.id.slice(7), Hh = JSON.parse(el.textContent);
+    var Bb = JSON.parse(document.getElementById('bilgiler-' + id).textContent);
+    var seedT = Bb.t || '', items = Hh.items, info = Bb.makineler || {};
+    var dr = drafts[id] || (id === 's2' ? oldDraft : null);
+    if (dr && dr.makineler && dr.t && dr.t > seedT) {
+      info = dr.makineler;
+      if (dr.items && dr.items.length) items = dr.items;
+    }
+    SAL.push({ id: id, ad: Hh.ad || id, seedT: seedT, items: items.map(function (k) {
+      var it = JSON.parse(JSON.stringify(k)); it._s = id;
+      if (it.type === 'machine') { var m = info[it.id] || {}; it.no = m.no || ''; it.d = Object.assign({}, m.d || {}); }
+      return it;
+    }) });
+  });
+  var S = { map: { w: 900, h: 600 } };
+  Object.defineProperty(S, 'items', { get: function () { return SAL[curS].items; }, set: function (v) { SAL[curS].items = v; } });
+
+  var cur = null, editing = false, layout = false, query = '', zoom = 1, nodeMap = {}, byId = {};
+  var saveTimer = null;
+
+  // ---------- Yardımcılar ----------
+  function $(s, r) { return (r || document).querySelector(s); }
+  function h(tag, props) {
+    var e = document.createElement(tag);
+    props = props || {};
+    for (var k in props) {
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k === 'style') e.style.cssText = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x != null && x !== false) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+      else e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return e;
+  }
+  function norm(s) {
+    return String(s || '').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase()
+      .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c');
+  }
+  function machinesOf(items) { return items.filter(function (i) { return i.type === 'machine'; }); }
+  function machines() { var r = []; SAL.forEach(function (sl) { r = r.concat(machinesOf(sl.items)); }); return r; }
+  function curMachines() { return machinesOf(S.items); }
+  function byNo(no, list) {
+    no = String(no).trim();
+    return (list || machines()).filter(function (m) { return m.no && String(m.no) === no; })[0];
+  }
+  function salonIdx(id) { for (var i = 0; i < SAL.length; i++) if (SAL[i].id === id) return i; return curS; }
+  function dd(it) { return it.d || (it.d = {}); }
+  function hasInfo(it) {
+    var d = it.d; if (!d) return false;
+    return FIELDS.some(function (f) { return d[f[0]] && String(d[f[0]]).trim(); });
+  }
+  function title(it) { return it.no ? 'Makine ' + it.no : 'Numarasız makine'; }
+  function sub(it) { var d = it.d || {}; return [d.marka, d.model].filter(Boolean).join(' '); }
+  function isDigits(q) { return /^\d+$/.test(q); }
+  function numVal(it) { var n = parseFloat(it.no); return isNaN(n) ? 1e9 : n; }
+  function snap(v) { return Math.max(0, Math.round(v / 3) * 3); }
+
+  // Arama: yalnızca makine numarası, marka ve model
+  function hay(it) {
+    if (it._h == null) { var d = it.d || {}; it._h = norm((d.marka || '') + ' ' + (d.model || '')); }
+    return it._h;
+  }
+  function matches(it, q) {
+    q = q.trim(); if (!q) return false;
+    if (isDigits(q) && machines().some(function (m) { return m.no && String(m.no).indexOf(q) === 0; }))
+      return !!it.no && String(it.no).indexOf(q) === 0;
+    return hay(it).indexOf(norm(q)) >= 0;
+  }
+
+  // ---------- Kaydetme ----------
+  function setStatus(t) { var s = $('#status'); if (s) s.textContent = t; }
+  function buildData(items) {
+    var mk = {};
+    machinesOf(items).forEach(function (m) {
+      var o = {}, d = {};
+      if (m.no) o.no = String(m.no);
+      FIELDS.forEach(function (f) { var v = m.d && m.d[f[0]]; if (v && String(v).trim()) d[f[0]] = String(v); });
+      if (Object.keys(d).length) o.d = d;
+      if (Object.keys(o).length) mk[m.id] = o;
+    });
+    return mk;
+  }
+  function geo(it) {
+    var g = {}; for (var k in it) { if (k !== 'no' && k !== 'd' && k.charAt(0) !== '_') g[k] = it[k]; } return g;
+  }
+  function save() {
+    try {
+      touched[SAL[curS].id] = true;
+      var t = new Date().toISOString();
+      SAL.forEach(function (sl) {
+        if (touched[sl.id]) drafts[sl.id] = { t: t, items: sl.items.map(geo), makineler: buildData(sl.items) };
+      });
+      localStorage.setItem(LS_KEY, JSON.stringify(drafts)); setStatus('Tarayıcıya kaydedildi');
+    } catch (e) { setStatus('Tarayıcıya kaydedilemedi'); }
+  }
+  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 350); }
+  function saveHTML() {
+    clearTimeout(saveTimer); save();
+    // Canlı sayfayı (tarayıcı eklentilerinin eklediklerini) değil, yalnızca kendi stil ve kodumuzu yaz
+    var END = '<' + '/script>', esc = function (s) { return s.replace(/</g, '\\u003c'); };
+    var blocks = SAL.map(function (sl) {
+      var mk = buildData(sl.items), t = touched[sl.id] ? new Date().toISOString() : sl.seedT;
+      var harita = '{"ad":' + JSON.stringify(sl.ad) + ',"items":[\n' + sl.items.map(function (it) { return JSON.stringify(geo(it)); }).join(',\n') + '\n]}';
+      var bilgiler = '{"t":' + JSON.stringify(t) + ',"makineler":{\n' +
+        Object.keys(mk).map(function (id) { return JSON.stringify(id) + ':' + JSON.stringify(mk[id]); }).join(',\n') + '\n}}';
+      return '<script id="harita-' + sl.id + '" type="application/json">' + esc(harita) + END + '\n\n' +
+        '<script id="bilgiler-' + sl.id + '" type="application/json">' + esc(bilgiler) + END + '\n\n';
+    }).join('');
+    var html = '<!doctype html>\n<html lang="tr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+      '<title>Salonlar – Makine Bilgileri</title>\n<style id="app-style">' + $('#app-style').textContent + '</style>\n</head>\n<body>\n<div id="app"></div>\n\n' +
+      blocks + '<script id="app-code">' + $('#app-code').textContent + END + '\n</body>\n</html>\n';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'salonlar.html'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    setStatus('HTML dosyası indirildi');
+  }
+
+  // ---------- İskelet ----------
+  function buildShell() {
+    var app = $('#app'); app.innerHTML = '';
+    var search = h('input', { type: 'search', id: 'q', placeholder: 'Numara, marka ya da model ara…', 'aria-label': 'Ara', autocomplete: 'off',
+      oninput: function (e) { query = e.target.value; refreshClasses(); renderPanel(); },
+      onkeydown: function (e) { if (e.key === 'Enter') openFirstResult(); } });
+    var top = h('div', { class: 'top' },
+      h('div', { class: 'tabs', id: 'tabs' }), search, h('span', { id: 'status' }), h('span', { class: 'spacer' }),
+      h('button', { class: 'btn', text: '−', 'aria-label': 'Uzaklaştır', onclick: function () { setZoom(zoom / 1.25); } }),
+      h('button', { class: 'btn', text: '+', 'aria-label': 'Yakınlaştır', onclick: function () { setZoom(zoom * 1.25); } }),
+      h('button', { class: 'btn', text: 'Sığdır', onclick: fitWidth }),
+      h('button', { class: 'btn', id: 'layoutbtn', text: 'Yerleşimi düzenle', onclick: toggleLayout }),
+      h('button', { class: 'btn on', text: 'Kaydet (HTML indir)', onclick: saveHTML }));
+    var lbar = h('div', { id: 'layoutbar' },
+      h('b', { text: 'Yerleşim düzenleme:' }),
+      h('button', { class: 'btn', text: 'Makine ekle', onclick: addMachine }),
+      h('button', { class: 'btn', text: 'Alan ekle', onclick: addArea }),
+      h('span', { text: 'Sürüklerken komşulara yapışır ve hiza çizgisi çıkar (Alt basılıyken yapışma kapalı). Ok tuşları: ince ayar, Shift = büyük adım.' }));
+    var mapwrap = h('div', { id: 'mapwrap' }, h('div', { id: 'mapsizer' }, h('div', { id: 'map' })));
+    app.appendChild(top); app.appendChild(lbar);
+    app.appendChild(h('div', { class: 'main' }, mapwrap, h('aside', { id: 'panel' })));
+    wireMapInput(mapwrap); renderTabs();
+  }
+
+  // ---------- Salon sekmeleri ----------
+  function renderTabs() {
+    var t = $('#tabs'); if (!t) return; t.innerHTML = '';
+    var q = query.trim();
+    SAL.forEach(function (sl, i) {
+      var n = q ? machinesOf(sl.items).filter(function (m) { return matches(m, q); }).length : 0;
+      t.appendChild(h('button', { class: 'tab' + (i === curS ? ' on' : ''), type: 'button', onclick: function () { switchSalon(i); } },
+        sl.ad, n ? h('span', { class: 'n', text: String(n) }) : null));
+    });
+  }
+  function switchSalon(i, keepView) {
+    if (i === curS) return;
+    curS = i; cur = null; editing = false;
+    renderMap(); renderPanel(); renderTabs();
+    if (!keepView) requestAnimationFrame(fitWidth);
+  }
+
+  // ---------- Harita ----------
+  function pos(it) { return 'left:' + it.x + 'px;top:' + it.y + 'px;width:' + it.w + 'px;height:' + it.h + 'px'; }
+  function labelOf(it) { return it.no ? String(it.no) : (it.tag || ''); }
+  function renderMap() {
+    var map = $('#map'); map.innerHTML = ''; nodeMap = {}; byId = {};
+    S.items.forEach(function (it) {
+      byId[it.id] = it; var n;
+      if (it.type === 'area') {
+        n = h('div', { class: 'area' + (it.vertical ? ' v' : ''), style: pos(it), text: it.label || '' });
+      } else {
+        n = h('button', { class: 'machine', type: 'button',
+          style: pos(it) + ';--c:' + it.color + (it.rot ? ';transform:rotate(' + it.rot + 'deg)' : ''),
+          onclick: function () { if (!layout) select(it, {}); } },
+          h('span', { class: 'l' + (!it.no && it.tag ? ' tag' : ''), text: labelOf(it) }));
+      }
+      n.addEventListener('pointerdown', function (e) {
+        if (!layout || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        e.stopPropagation(); startDrag(e, it, n);
+      });
+      nodeMap[it.id] = n; map.appendChild(n);
+    });
+    refreshClasses(); fitMap();
+  }
+  function applyGeo(it) {
+    var n = nodeMap[it.id]; if (!n) return;
+    n.style.left = it.x + 'px'; n.style.top = it.y + 'px'; n.style.width = it.w + 'px'; n.style.height = it.h + 'px';
+    if (it.type === 'machine') { n.style.setProperty('--c', it.color); n.style.transform = it.rot ? 'rotate(' + it.rot + 'deg)' : ''; }
+    else { n.textContent = it.label || ''; n.classList.toggle('v', !!it.vertical); }
+  }
+  function updateLabel(it) {
+    var n = nodeMap[it.id]; if (!n) return;
+    var l = n.querySelector('.l'); l.textContent = labelOf(it); l.className = 'l' + (!it.no && it.tag ? ' tag' : '');
+  }
+  function refreshClasses() {
+    var q = query.trim(); renderTabs();
+    S.items.forEach(function (it) {
+      var n = nodeMap[it.id]; if (!n) return;
+      n.classList.toggle('cur', cur === it.id);
+      if (it.type !== 'machine') return;
+      var hit = q ? matches(it, q) : false;
+      n.classList.toggle('hit', hit);
+      n.classList.toggle('dim', !!q && !hit && cur !== it.id);
+      n.title = (it.no ? 'No ' + it.no : 'Numarasız') + (sub(it) ? ' · ' + sub(it) : '');
+    });
+  }
+  function fitMap() {
+    var w = 900, hh = 600;
+    S.items.forEach(function (i) { w = Math.max(w, i.x + i.w + 84); hh = Math.max(hh, i.y + i.h + 84); });
+    S.map = { w: w, h: hh };
+    var map = $('#map'), sz = $('#mapsizer');
+    map.style.width = w + 'px'; map.style.height = hh + 'px';
+    map.style.transform = 'scale(' + zoom + ')';
+    sz.style.width = (w * zoom) + 'px'; sz.style.height = (hh * zoom) + 'px';
+  }
+  function setZoom(z, ax, ay) {
+    var w = $('#mapwrap');
+    z = Math.min(2.5, Math.max(0.1, z));
+    if (ax == null) { ax = w.clientWidth / 2; ay = w.clientHeight / 2; }
+    var cx = (w.scrollLeft + ax) / zoom, cy = (w.scrollTop + ay) / zoom;
+    zoom = z; fitMap();
+    w.scrollLeft = cx * zoom - ax; w.scrollTop = cy * zoom - ay;
+  }
+  function fitWidth() {
+    var w = $('#mapwrap');
+    setZoom((w.clientWidth - 12) / S.map.w, 0, 0);
+    w.scrollLeft = 0; w.scrollTop = 0;
+  }
+  function centerOn(it) {
+    var w = $('#mapwrap');
+    if (zoom < 0.8) setZoom(0.8);
+    w.scrollTo({ left: Math.max(0, (it.x + it.w / 2) * zoom - w.clientWidth / 2), top: Math.max(0, (it.y + it.h / 2) * zoom - w.clientHeight / 2), behavior: 'smooth' });
+  }
+
+  // ---------- Harita girişi: kaydırma ve yakınlaştırma ----------
+  function wireMapInput(mw) {
+    var pinch = null;
+    mw.addEventListener('wheel', function (e) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      var r = mw.getBoundingClientRect();
+      setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    mw.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        var a = e.touches[0], b = e.touches[1];
+        pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom };
+      }
+    }, { passive: true });
+    mw.addEventListener('touchmove', function (e) {
+      if (pinch && e.touches.length === 2) {
+        e.preventDefault();
+        var a = e.touches[0], b = e.touches[1], r = mw.getBoundingClientRect();
+        var d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        setZoom(pinch.z * d / pinch.d, (a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top);
+      }
+    }, { passive: false });
+    mw.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinch = null; });
+    mw.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (e.target.closest && e.target.closest('.machine')) return;
+      var sx = e.clientX, sy = e.clientY, sl = mw.scrollLeft, st = mw.scrollTop, moved = false;
+      function mv(ev) {
+        var dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+        mw.scrollLeft = sl - dx; mw.scrollTop = st - dy;
+      }
+      function up() {
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+        if (moved) mw._dragged = true;
+      }
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    });
+    mw.addEventListener('click', function (e) {
+      if (mw._dragged) { mw._dragged = false; return; }
+      var t = e.target;
+      if (t.id === 'mapwrap' || t.id === 'mapsizer' || t.id === 'map' || (!layout && t.classList && t.classList.contains('area'))) deselect();
+    });
+  }
+
+  // ---------- Yerleşim düzenleme ----------
+  function toggleLayout() {
+    layout = !layout; editing = false;
+    document.body.classList.toggle('layout', layout);
+    var b = $('#layoutbtn'); b.classList.toggle('on', layout); b.textContent = layout ? 'Düzenlemeyi bitir' : 'Yerleşimi düzenle';
+    renderPanel();
+  }
+  function guideEl(id) {
+    var g = document.getElementById(id);
+    if (!g) { g = document.createElement('div'); g.id = id; g.className = 'guide'; $('#map').appendChild(g); }
+    return g;
+  }
+  function hideGuides() { ['gv', 'gh'].forEach(function (id) { var g = document.getElementById(id); if (g) g.style.display = 'none'; }); }
+  // Komşu makine/alanların kenarına ve ortasına yapışma (yalnızca dönmemiş öğelere)
+  function alignSnap(it, nx, ny) {
+    var T = Math.max(3, 9 / zoom), R = 200, bx = null, by = null;
+    var xs = [nx, nx + it.w, nx + it.w / 2], ys = [ny, ny + it.h, ny + it.h / 2];
+    S.items.forEach(function (o) {
+      if (o === it || o.rot) return;
+      if (o.x > nx + it.w + R || o.x + o.w < nx - R || o.y > ny + it.h + R || o.y + o.h < ny - R) return;
+      var ox = [o.x, o.x + o.w, o.x + o.w / 2], oy = [o.y, o.y + o.h, o.y + o.h / 2];
+      for (var a = 0; a < 3; a++) for (var t = 0; t < 3; t++) {
+        if ((a === 2) !== (t === 2)) continue;
+        var dx = ox[t] - xs[a], sx = Math.abs(dx) + (a === 2 ? 0.5 : 0);
+        if (Math.abs(dx) <= T && (!bx || sx < bx.sc)) bx = { d: dx, sc: sx, line: ox[t], o: o };
+        var dy = oy[t] - ys[a], sy = Math.abs(dy) + (a === 2 ? 0.5 : 0);
+        if (Math.abs(dy) <= T && (!by || sy < by.sc)) by = { d: dy, sc: sy, line: oy[t], o: o };
+      }
+    });
+    return { x: nx + (bx ? bx.d : 0), y: ny + (by ? by.d : 0), bx: bx, by: by };
+  }
+  function showGuides(s, it) {
+    var gv = guideEl('gv'), gh = guideEl('gh'), th = Math.max(2, 2 / zoom);
+    if (s.bx) {
+      var o = s.bx.o, y1 = Math.min(it.y, o.y), y2 = Math.max(it.y + it.h, o.y + o.h);
+      gv.style.cssText = 'display:block;left:' + (s.bx.line - th / 2) + 'px;top:' + y1 + 'px;width:' + th + 'px;height:' + (y2 - y1) + 'px';
+    } else gv.style.display = 'none';
+    if (s.by) {
+      var p = s.by.o, x1 = Math.min(it.x, p.x), x2 = Math.max(it.x + it.w, p.x + p.w);
+      gh.style.cssText = 'display:block;top:' + (s.by.line - th / 2) + 'px;left:' + x1 + 'px;height:' + th + 'px;width:' + (x2 - x1) + 'px';
+    } else gh.style.display = 'none';
+  }
+  function startDrag(e, it, node) {
+    e.preventDefault();
+    cur = it.id; editing = false; refreshClasses(); renderPanel();
+    try { node.setPointerCapture(e.pointerId); } catch (x) {}
+    var sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y, moved = false;
+    function mv(ev) {
+      var dx = (ev.clientX - sx) / zoom, dy = (ev.clientY - sy) / zoom;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      if (!moved) return;
+      var nx = snap(ox + dx), ny = snap(oy + dy);
+      if (!it.rot && !ev.altKey) { var s = alignSnap(it, nx, ny); it.x = s.x; it.y = s.y; applyGeo(it); showGuides(s, it); return; }
+      hideGuides(); it.x = nx; it.y = ny; applyGeo(it);
+    }
+    function up() {
+      node.removeEventListener('pointermove', mv); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up);
+      hideGuides();
+      if (moved) { fitMap(); save(); }
+    }
+    node.addEventListener('pointermove', mv); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
+  }
+  function newId(prefix) {
+    var mx = 0;
+    S.items.forEach(function (i) { var m = /^[ma](\d+)$/.exec(i.id); if (m) mx = Math.max(mx, +m[1]); });
+    return prefix + (mx + 1);
+  }
+  function viewOrigin() {
+    var w = $('#mapwrap');
+    return { x: snap(w.scrollLeft / zoom + 60), y: snap(w.scrollTop / zoom + 60) };
+  }
+  function addMachine() {
+    var o = viewOrigin();
+    var it = { type: 'machine', color: '#7ed957', rot: 0, x: o.x, y: o.y, w: 30, h: 42, id: newId('m'), no: '', d: {}, _s: SAL[curS].id };
+    S.items.push(it); cur = it.id; save(); renderMap(); renderPanel();
+  }
+  function addArea() {
+    var name = prompt('Alanın adı (ör. Bar, Giriş, WC):'); if (!name) return;
+    var o = viewOrigin();
+    var it = { type: 'area', label: name, vertical: false, x: o.x, y: o.y, w: 170, h: 70, id: newId('a'), _s: SAL[curS].id };
+    S.items.push(it); cur = it.id; save(); renderMap(); renderPanel();
+  }
+  function copyMachine(it, dir) {
+    var c = { type: 'machine', color: it.color, rot: it.rot || 0, x: it.x, y: it.y, w: it.w, h: it.h, id: newId('m'), no: '', d: {}, _s: SAL[curS].id };
+    if (dir === 'right') c.x = it.x + it.w; else c.y = it.y + it.h;
+    S.items.push(c); cur = c.id; save(); renderMap(); renderPanel();
+  }
+  function deleteItem(it) {
+    var warn = it.type === 'machine' && (it.no || hasInfo(it));
+    if (!confirm(warn ? 'Bu makinenin numarası ve girilmiş bilgileri de silinecek. Silinsin mi?' : 'Silinsin mi?')) return;
+    S.items = S.items.filter(function (x) { return x !== it; });
+    cur = null; save(); renderMap(); renderPanel();
+  }
+  function renderLayoutPanel(it) {
+    var f = h('div', { class: 'form' });
+    f.appendChild(h('div', { class: 'ptitle' },
+      h('h2', { style: 'font-size:18px', text: it.type === 'area' ? 'Alan: ' + (it.label || '') : title(it) }),
+      h('button', { class: 'x', 'aria-label': 'Kapat', text: '×', onclick: deselect })));
+    if (it.type === 'machine') {
+      f.appendChild(h('div', { class: 'row' },
+        h('button', { class: 'btn', text: 'Sağına kopyala', onclick: function () { copyMachine(it, 'right'); } }),
+        h('button', { class: 'btn', text: 'Altına kopyala', onclick: function () { copyMachine(it, 'down'); } })));
+      f.appendChild(h('label', { text: 'Renk' }));
+      var col = h('input', { type: 'color', value: it.color });
+      col.addEventListener('input', function () { it.color = col.value; applyGeo(it); saveSoon(); });
+      f.appendChild(col);
+    } else {
+      f.appendChild(h('label', { text: 'Ad' }));
+      var lb = h('input', { value: it.label || '' });
+      lb.addEventListener('input', function () { it.label = lb.value; applyGeo(it); saveSoon(); });
+      f.appendChild(lb);
+      f.appendChild(h('label', null, 'Dikey yazı ', (function () {
+        var c = h('input', { type: 'checkbox' }); c.checked = !!it.vertical;
+        c.addEventListener('change', function () { it.vertical = c.checked; applyGeo(it); save(); }); return c; })()));
+    }
+    function num(label, key, min) {
+      var inp = h('input', { type: 'number', step: '1', value: String(it[key] || 0) });
+      inp.addEventListener('input', function () {
+        var v = parseFloat(inp.value); if (isNaN(v)) return;
+        it[key] = key === 'rot' ? v : Math.max(min, v); applyGeo(it); fitMap(); saveSoon();
+      });
+      return h('div', null, h('label', { text: label }), inp);
+    }
+    f.appendChild(h('div', { class: 'two' }, num('Genişlik', 'w', 6), num('Yükseklik', 'h', 6)));
+    if (it.type === 'machine') f.appendChild(num('Açı (derece)', 'rot', -360));
+    f.appendChild(h('div', { class: 'row', style: 'margin-top:16px' },
+      h('button', { class: 'btn danger', text: 'Sil', onclick: function () { deleteItem(it); } })));
+    return f;
+  }
+
+  // ---------- Seçim ve arama ----------
+  function select(it, o) {
+    o = o || {};
+    var si = it._s ? salonIdx(it._s) : curS;
+    if (si !== curS) { curS = si; renderMap(); }
+    cur = it.id; editing = false; query = '';
+    var q = $('#q'); if (q) q.value = '';
+    refreshClasses(); renderPanel();
+    if (o.center) centerOn(it);
+    $('#panel').scrollTop = 0;
+  }
+  function deselect() { cur = null; editing = false; refreshClasses(); renderPanel(); }
+  function results(q) {
+    return machines().filter(function (m) { return matches(m, q); }).sort(function (a, b) {
+      var ea = String(a.no) === q.trim() ? 0 : 1, eb = String(b.no) === q.trim() ? 0 : 1;
+      return ea - eb || numVal(a) - numVal(b);
+    });
+  }
+  function openFirstResult() {
+    var q = query.trim(); if (!q) return;
+    var it = (isDigits(q) && byNo(q)) || results(q)[0];
+    if (it) select(it, { center: true });
+  }
+
+  // ---------- Panel ----------
+  function renderPanel() {
+    var p = $('#panel'); p.innerHTML = '';
+    var q = query.trim(), it = cur && byId[cur];
+    if (q) p.appendChild(renderResults(q));
+    else if (it && layout) p.appendChild(renderLayoutPanel(it));
+    else if (it) p.appendChild(editing ? renderForm(it) : renderView(it));
+    else p.appendChild(h('p', { class: 'muted', text: layout
+      ? 'Yerleşim düzenleme açık: bir makineyi ya da alanı seçip sürükle; renk, boyut ve açıyı burada değiştir.'
+      : 'Makine numarası, marka ya da model yaz; ya da haritada bir makineye dokun.' }));
+  }
+  function renderResults(q) {
+    var rs = results(q), w = h('div');
+    w.appendChild(h('div', { class: 'muted', text: '"' + q + '" için ' + rs.length + ' sonuç' }));
+    var list = h('div', { class: 'list' });
+    rs.slice(0, 60).forEach(function (m) {
+      list.appendChild(h('button', { onclick: function () { select(m, { center: true }); } },
+        h('span', { text: m.no ? 'No ' + m.no : 'Numarasız' }), h('small', { text: SAL[salonIdx(m._s)].ad + (sub(m) ? ' · ' + sub(m) : '') })));
+    });
+    if (!rs.length) list.appendChild(h('p', { class: 'muted', text: 'Eşleşen makine yok.' }));
+    if (rs.length > 60) list.appendChild(h('p', { class: 'muted', text: 'İlk 60 sonuç gösteriliyor.' }));
+    w.appendChild(list); return w;
+  }
+  function renderView(it) {
+    var w = h('div');
+    w.appendChild(h('div', { class: 'ptitle' }, h('h2', { text: title(it) }),
+      h('div', { class: 'acts' },
+        h('button', { class: 'btn on', text: 'Düzenle', onclick: function () { editing = true; renderPanel(); } }),
+        h('button', { class: 'x', 'aria-label': 'Kapat', text: '×', onclick: deselect }))));
+    var dl = h('dl', { class: 'info' }), d = it.d || {};
+    FIELDS.forEach(function (f) {
+      var v = d[f[0]] && String(d[f[0]]).trim();
+      dl.appendChild(h('dt', { text: f[1] }));
+      dl.appendChild(h('dd', { class: v ? '' : 'empty', text: v || '—' }));
+    });
+    w.appendChild(dl); return w;
+  }
+
+  function parseNums(t) {
+    var out = [];
+    String(t).split(/[\s,;]+/).forEach(function (p) {
+      if (!p) return;
+      var m = p.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (m) { var a = +m[1], b = +m[2]; if (b - a > 600) return; for (var i = a; i <= b; i++) out.push(String(i)); }
+      else out.push(p);
+    });
+    return out;
+  }
+  function copyInfo(src, targets) {
+    if (!targets.length) { alert('Güncellenecek makine bulunamadı.'); return; }
+    var filled = targets.filter(hasInfo).length;
+    if (filled && !confirm(filled + ' makinede zaten bilgi var, üzerine yazılsın mı?')) return;
+    targets.forEach(function (t) { t.d = JSON.parse(JSON.stringify(dd(src))); delete t._h; });
+    refreshClasses(); save();
+    setStatus(targets.length + ' makine güncellendi');
+  }
+
+  function renderForm(it) {
+    var f = h('div', { class: 'form' }), d = dd(it);
+    f.appendChild(h('div', { class: 'ptitle' }, h('h2', { text: 'Bilgileri düzenle' }),
+      h('div', { class: 'acts' },
+        h('button', { class: 'btn on', text: 'Bitti', onclick: function () { editing = false; renderPanel(); } }),
+        h('button', { class: 'x', 'aria-label': 'Kapat', text: '×', onclick: deselect }))));
+
+    f.appendChild(h('label', { text: 'Makine numarası' }));
+    var no = h('input', { class: 'big', value: it.no || '', inputmode: 'numeric', placeholder: 'ör. 105' });
+    no.addEventListener('change', function () {
+      var v = no.value.trim(), other = v && byNo(v);
+      if (other && other !== it) { alert('No ' + v + ' zaten başka bir makinede var.'); no.value = it.no || ''; return; }
+      it.no = v; updateLabel(it); refreshClasses(); save();
+    });
+    f.appendChild(no);
+
+    FIELDS.forEach(function (fl) {
+      var el = fl[2] === 'line' ? h('input', { value: d[fl[0]] || '' }) : h('textarea', { rows: 2 });
+      if (fl[2] !== 'line') el.value = d[fl[0]] || '';
+      el.addEventListener('input', function () { dd(it)[fl[0]] = el.value; delete it._h; refreshClasses(); saveSoon(); });
+      f.appendChild(h('label', { text: fl[1] })); f.appendChild(el);
+    });
+
+    var cp = h('input', { placeholder: 'ör. 12, 14, 20-25' });
+    f.appendChild(h('div', { class: 'box' },
+      h('b', { text: 'Bu bilgileri şu numaralı makinelere uygula' }),
+      cp,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', text: 'Güncelle', onclick: function () {
+          var found = [], missing = [];
+          var here = curMachines();
+          parseNums(cp.value).forEach(function (n) { var m = byNo(n, here); if (m && m !== it) found.push(m); else if (!m) missing.push(n); });
+          if (missing.length && !confirm('Bu salonda şu numaralı makine bulunamadı: ' + missing.join(', ') + '. Bulunanlara devam edilsin mi?')) return;
+          copyInfo(it, found);
+        } }))));
+    return f;
+  }
+
+  // ---------- Başlat ----------
+  document.addEventListener('keydown', function (e) {
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (layout && cur && /^Arrow/.test(e.key) && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      var it = byId[cur], st = e.shiftKey ? 30 : 3; if (!it) return;
+      e.preventDefault();
+      if (e.key === 'ArrowLeft') it.x = Math.max(0, it.x - st);
+      if (e.key === 'ArrowRight') it.x += st;
+      if (e.key === 'ArrowUp') it.y = Math.max(0, it.y - st);
+      if (e.key === 'ArrowDown') it.y += st;
+      applyGeo(it); fitMap(); saveSoon(); return;
+    }
+    if (e.key !== 'Escape') return;
+    var q = $('#q');
+    if (cur) deselect();
+    else if (query) { query = ''; if (q) q.value = ''; refreshClasses(); renderPanel(); }
+  });
+  buildShell(); renderMap(); renderPanel();
+  requestAnimationFrame(fitWidth);
+})();
+</script>
+</body>
+</html>
